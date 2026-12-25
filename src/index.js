@@ -91,6 +91,48 @@ export function createServer() {
     }
   );
 
+  server.registerTool(
+    "pagefetch_batch",
+    {
+      title: "Pagefetch batch",
+      description:
+        "Fetch up to 15 URLs in one paid call (flat price per batch call) and return an array of page extractions (title, meta, links, JSON-LD, clean text). Shares the same 7-day per-URL cache as single fetches.",
+      inputSchema: {
+        urls: z.array(z.string().url()).min(1).max(15).describe("Up to 15 absolute http(s) URLs to fetch"),
+      },
+    },
+    async ({ urls }) => {
+      if (!fetchPaid) {
+        try {
+          fetchPaid = createPaymentFetch();
+        } catch (e) {
+          return {
+            content: [{ type: "text", text: "pagefetch_batch unavailable: " + e.message }],
+            isError: true,
+          };
+        }
+      }
+      let res;
+      try {
+        const q = urls.map((u) => "url=" + encodeURIComponent(u)).join("&");
+        res = await fetchPaid(BASE_URL + "/batch?" + q);
+      } catch (e) {
+        return {
+          content: [{ type: "text", text: "batch fetch failed: " + (e?.message || String(e)) }],
+          isError: true,
+        };
+      }
+      const body = await res.text();
+      if (!res.ok) {
+        return {
+          content: [{ type: "text", text: "HTTP " + res.status + " from pagefetch: " + body.slice(0, 1000) }],
+          isError: true,
+        };
+      }
+      return { content: [{ type: "text", text: body.slice(0, 40000) }] };
+    }
+  );
+
   return server;
 }
 

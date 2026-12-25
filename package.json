@@ -25,5 +25,13 @@
     "src",
     "bin",
     "README.md"
-  ]
+  ],
+  "repository": {
+    "url": "https://github.com/5himq/pagefetch-mcp",
+    "type": "git"
+  },
+  "bugs": {
+    "url": "https://github.com/5himq/pagefetch-mcp/issues"
+  },
+  "homepage": "https://github.com/5himq/pagefetch-mcp"
 }
