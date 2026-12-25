@@ -42,14 +42,21 @@ export function createServer() {
       try { fetchPaid = createPaymentFetch(); }
       catch (e) { return { error: e.message }; }
     }
-    try {
-      const res = await fetchPaid(BASE_URL + path);
-      const body = await res.text();
-      if (!res.ok) return { error: "HTTP " + res.status + " from pagefetch: " + body.slice(0, 1000) };
-      return { body };
-    } catch (e) {
-      return { error: "request failed: " + (e?.message || String(e)) };
+    // A 402 with an empty body after payment means the middleware served the
+    // resource but the settlement call failed; retrying once issues a fresh
+    // payment and usually lands (transient facilitator failure).
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchPaid(BASE_URL + path);
+        const body = await res.text();
+        if (res.status === 402 && body.trim() === "{}" && attempt === 0) continue;
+        if (!res.ok) return { error: "HTTP " + res.status + " from pagefetch: " + body.slice(0, 1000) };
+        return { body };
+      } catch (e) {
+        if (attempt === 1) return { error: "request failed: " + (e?.message || String(e)) };
+      }
     }
+    return { error: "request failed after retry" };
   }
 
   server.registerTool(
