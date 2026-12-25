@@ -33,5 +33,8 @@
   "bugs": {
     "url": "https://github.com/5himq/pagefetch-mcp/issues"
   },
-  "homepage": "https://github.com/5himq/pagefetch-mcp"
+  "homepage": "https://github.com/5himq/pagefetch-mcp",
+  "engines": {
+    "node": ">=18.0.0"
+  }
 }
