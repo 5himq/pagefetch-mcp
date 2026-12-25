@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/**
+ * pagefetch-mcp: an MCP server that fetches web pages as clean text and pays
+ * the fetch API per request with x402 (exact, Base USDC). Bring your own key.
+ */
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { ExactEvmScheme, toClientEvmSigner } from "@x402/evm";
+import { privateKeyToAccount } from "viem/accounts";
+import { createPublicClient, http } from "viem";
+import { base } from "viem/chains";
+
+export const BASE_URL = process.env.PAGEFETCH_API_BASE || "https://pagefetch-api.kasegi-5h.workers.dev";
+export const NETWORK = process.env.PAGEFETCH_NETWORK || "eip155:8453";
+export const RPC_URL = process.env.PAGEFETCH_RPC_URL || "https://mainnet.base.org";
+
+export function createPaymentFetch(opts = {}) {
+  const key = opts.privateKey ?? process.env.EVM_PRIVATE_KEY;
+  if (!key) {
+    throw new Error(
+      "EVM_PRIVATE_KEY is not set. pagefetch_fetch pays per request with x402 (exact scheme on " +
+        NETWORK +
+        ", USDC). Set EVM_PRIVATE_KEY to an EOA funded with a small amount of USDC on Base."
+    );
+  }
+  const account = privateKeyToAccount(key.startsWith("0x") ? key : "0x" + key);
+  const publicClient = createPublicClient({ chain: base, transport: http(opts.rpcUrl ?? RPC_URL) });
+  const signer = toClientEvmSigner(account, publicClient);
+  const client = new x402Client();
+  client.register(NETWORK, new ExactEvmScheme(signer));
+  return wrapFetchWithPayment(globalThis.fetch, client);
+}
+
+export function createServer() {
+  const server = new McpServer({ name: "pagefetch-mcp", version: "0.1.0" });
+  let fetchPaid = null;
+
+  server.registerTool(
+    "pagefetch_info",
+    {
+      title: "Pagefetch info",
+      description:
+        "Free (no payment): usage notes, pricing and limits of the pagefetch API. Call this first.",
+      inputSchema: {},
+    },
+    async () => {
+      const res = await fetch(BASE_URL + "/llms.txt");
+      const text = await res.text();
+      return { content: [{ type: "text", text: text.slice(0, 6000) }] };
+    }
+  );
+
+  server.registerTool(
+    "pagefetch_fetch",
+    {
+      title: "Pagefetch fetch",
+      description:
+        "Fetch a URL and return clean, readable text of the page. Paid per request via x402: the server signs an exact USDC payment on Base from EVM_PRIVATE_KEY automatically on a 402 response. Only fetch URLs you need.",
+      inputSchema: { url: z.string().url().describe("Absolute http(s) URL of the page to fetch") },
+    },
+    async ({ url }) => {
+      if (!fetchPaid) {
+        try {
+          fetchPaid = createPaymentFetch();
+        } catch (e) {
+          return {
+            content: [{ type: "text", text: "pagefetch_fetch unavailable: " + e.message }],
+            isError: true,
+          };
+        }
+      }
+      let res;
+      try {
+        res = await fetchPaid(BASE_URL + "/fetch?url=" + encodeURIComponent(url));
+      } catch (e) {
+        return {
+          content: [{ type: "text", text: "fetch failed: " + (e?.message || String(e)) }],
+          isError: true,
+        };
+      }
+      const body = await res.text();
+      if (!res.ok) {
+        return {
+          content: [{ type: "text", text: "HTTP " + res.status + " from pagefetch: " + body.slice(0, 1000) }],
+          isError: true,
+        };
+      }
+      return { content: [{ type: "text", text: body.slice(0, 20000) }] };
+    }
+  );
+
+  return server;
+}
+
+export async function main() {
+  const server = createServer();
+  await server.connect(new StdioServerTransport());
+}

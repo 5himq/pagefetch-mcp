@@ -1,0 +1,59 @@
+# pagefetch-mcp
+
+An MCP (Model Context Protocol) server that fetches web pages as clean, readable
+text for AI agents, paying the upstream PageFetch API per request with x402
+(exact scheme, USDC on Base). No accounts, no API keys, no subscriptions: each
+request settles a micropayment from your own EVM wallet.
+
+## Tools
+
+- `pagefetch_info` (free): usage notes, pricing and limits.
+- `pagefetch_fetch` (paid): fetch a URL, return clean text.
+
+## Setup
+
+1. Fund any EVM address with a small amount of USDC on Base (a few cents is
+   plenty) and export its private key:
+
+   ```sh
+   export EVM_PRIVATE_KEY=0x...
+   ```
+
+   Optional environment variables:
+
+   | Variable | Default | Purpose |
+   |---|---|---|
+   | `PAGEFETCH_API_BASE` | `https://pagefetch-api.kasegi-5h.workers.dev` | API base URL |
+   | `PAGEFETCH_NETWORK` | `eip155:8453` | x402 network |
+   | `PAGEFETCH_RPC_URL` | `https://mainnet.base.org` | EVM RPC used for signing |
+
+2. Run with any MCP client (stdio transport):
+
+   ```sh
+   npx .            # or: node bin/cli.js
+   ```
+
+   Claude Desktop / any stdio MCP client config:
+
+   ```json
+   {
+     "mcpServers": {
+       "pagefetch": {
+         "command": "npx",
+         "args": ["-y", "pagefetch-mcp"],
+         "env": { "EVM_PRIVATE_KEY": "0x..." }
+       }
+     }
+   }
+   ```
+
+## Security notes
+
+- The private key is read from the environment only; it is never written to
+  disk or logged by this server.
+- Payments are exact-amount USDC transfers to the API's pay-to address; no
+  approvals or allowances are granted.
+
+## License
+
+MIT

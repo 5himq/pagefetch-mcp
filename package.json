@@ -1,0 +1,29 @@
+{
+  "name": "pagefetch-mcp",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "start": "node bin/cli.js"
+  },
+  "keywords": "x402,mcp,web-scraping,payments,base,usdc",
+  "author": "5himq",
+  "license": "MIT",
+  "description": "MCP server for a pay-per-fetch web extraction API, settled per request with x402 (USDC on Base). Bring your own key.",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@x402/evm": "^2.35.0",
+    "@x402/fetch": "^2.35.0",
+    "viem": "^2.58.15",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "bin": {
+    "pagefetch-mcp": "bin/cli.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md"
+  ]
+}
