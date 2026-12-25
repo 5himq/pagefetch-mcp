@@ -11,6 +11,8 @@ request settles a micropayment from your own EVM wallet.
 - `pagefetch_fetch` (paid): fetch a URL, return clean text.
 - `pagefetch_batch` (paid, flat price per call): fetch up to 15 URLs in one call and get an array of extractions.
   Fewer than 5 URLs are billed per URL ($0.003 each) by fanning out to single fetches; 5 or more use the flat $0.015 batch call, so the effective price is always proportional to the URL count.
+- `pagefetch_brain_summarize` (paid, $0.002): AI-powered summary of a page (up to 5 sentences, page language, key points).
+- `pagefetch_brain_extract` (paid, $0.005): AI-powered structured extraction (title, summary, entities, key_points, topics, sentiment).
 
 ## Setup
 

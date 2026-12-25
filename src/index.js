@@ -37,6 +37,21 @@ export function createServer() {
   const server = new McpServer({ name: "pagefetch-mcp", version: "0.1.0" });
   let fetchPaid = null;
 
+  async function paidGet(path) {
+    if (!fetchPaid) {
+      try { fetchPaid = createPaymentFetch(); }
+      catch (e) { return { error: e.message }; }
+    }
+    try {
+      const res = await fetchPaid(BASE_URL + path);
+      const body = await res.text();
+      if (!res.ok) return { error: "HTTP " + res.status + " from pagefetch: " + body.slice(0, 1000) };
+      return { body };
+    } catch (e) {
+      return { error: "request failed: " + (e?.message || String(e)) };
+    }
+  }
+
   server.registerTool(
     "pagefetch_info",
     {
@@ -143,6 +158,37 @@ export function createServer() {
         };
       }
       return { content: [{ type: "text", text: body.slice(0, 40000) }] };
+    }
+  );
+
+
+  server.registerTool(
+    "pagefetch_brain_extract",
+    {
+      title: "Pagefetch brain extract",
+      description:
+        "AI-powered structured extraction from a web page (title, summary, entities, key_points, topics, sentiment). $0.005 per call, paid via x402 (USDC on Base). Check pagefetch_info or the free /brain/ready endpoint first.",
+      inputSchema: { url: z.string().url().describe("Absolute http(s) URL of the page to extract from") },
+    },
+    async ({ url }) => {
+      const r = await paidGet("/brain/extract?url=" + encodeURIComponent(url));
+      if (r.error) return { content: [{ type: "text", text: "pagefetch_brain_extract unavailable: " + r.error }], isError: true };
+      return { content: [{ type: "text", text: r.body.slice(0, 20000) }] };
+    }
+  );
+
+  server.registerTool(
+    "pagefetch_brain_summarize",
+    {
+      title: "Pagefetch brain summarize",
+      description:
+        "AI-powered summary of a web page (up to 5 sentences, page language, key points). $0.002 per call, paid via x402 (USDC on Base). Check pagefetch_info or the free /brain/ready endpoint first.",
+      inputSchema: { url: z.string().url().describe("Absolute http(s) URL of the page to summarize") },
+    },
+    async ({ url }) => {
+      const r = await paidGet("/brain/summarize?url=" + encodeURIComponent(url));
+      if (r.error) return { content: [{ type: "text", text: "pagefetch_brain_summarize unavailable: " + r.error }], isError: true };
+      return { content: [{ type: "text", text: r.body.slice(0, 20000) }] };
     }
   );
 
