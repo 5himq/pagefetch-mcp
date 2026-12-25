@@ -10,6 +10,7 @@ request settles a micropayment from your own EVM wallet.
 - `pagefetch_info` (free): usage notes, pricing and limits.
 - `pagefetch_fetch` (paid): fetch a URL, return clean text.
 - `pagefetch_batch` (paid, flat price per call): fetch up to 15 URLs in one call and get an array of extractions.
+  Fewer than 5 URLs are billed per URL ($0.003 each) by fanning out to single fetches; 5 or more use the flat $0.015 batch call, so the effective price is always proportional to the URL count.
 
 ## Setup
 

@@ -112,6 +112,19 @@ export function createServer() {
           };
         }
       }
+      // Proportional billing: below 5 URLs the flat batch price ($0.015) costs
+      // more than N single fetches ($0.003 each), so fan out to /fetch instead.
+      if (urls.length < 5) {
+        const results = await Promise.all(
+          urls.map(async (u) => {
+            const r = await fetchPaid(BASE_URL + "/fetch?url=" + encodeURIComponent(u));
+            const b = await r.text();
+            if (!r.ok) return { url: u, error: "HTTP " + r.status, detail: b.slice(0, 300) };
+            try { return JSON.parse(b); } catch { return { url: u, error: "bad JSON", detail: b.slice(0, 300) }; }
+          })
+        );
+        return { content: [{ type: "text", text: JSON.stringify({ count: results.length, results }).slice(0, 40000) }] };
+      }
       let res;
       try {
         const q = urls.map((u) => "url=" + encodeURIComponent(u)).join("&");
