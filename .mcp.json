@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "pagefetch": {
+      "command": "npx",
+      "args": ["-y", "pagefetch-mcp"],
+      "env": { "EVM_PRIVATE_KEY": "0xYOUR_PRIVATE_KEY" }
+    }
+  }
+}
