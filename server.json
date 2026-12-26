@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.5himq/pagefetch-mcp",
+  "title": "pagefetch-mcp",
+  "description": "Fetch web pages as clean text for AI agents, paid per request with x402 USDC on Base.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/5himq/pagefetch-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/5himq/pagefetch-mcp:1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "EVM_PRIVATE_KEY",
+          "description": "EVM private key funded with USDC on Base for x402 payments",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
