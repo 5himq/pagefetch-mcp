@@ -6,7 +6,14 @@
     "test": "node test/smoke.mjs",
     "start": "node bin/cli.js"
   },
-  "keywords": "x402,mcp,web-scraping,payments,base,usdc",
+  "keywords": [
+    "x402",
+    "mcp",
+    "web-scraping",
+    "payments",
+    "base",
+    "usdc"
+  ],
   "author": "5himq",
   "license": "MIT",
   "description": "MCP server for a pay-per-fetch web extraction API, settled per request with x402 (USDC on Base). Bring your own key.",
